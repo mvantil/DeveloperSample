@@ -4,14 +4,17 @@ import LoginForm from './LoginForm';
 import LoginAttemptList from './LoginAttemptList';
 
 const App = () => {
-  const [loginAttempts, setLoginAttempts] = useState([]);
+    const [loginAttempts, setLoginAttempts] = useState([]);
 
-  return (
-    <div className="App">
-      <LoginForm onSubmit={({ login, password }) => console.log({ login, password })} />
-      <LoginAttemptList attempts={loginAttempts} />
-    </div>
-  );
+    const handleLogin = ({ login }) => {
+        setLoginAttempts((prevAttempts) => [...prevAttempts, login]);
+    };
+    return (
+        <div className="App">
+            <LoginForm onSubmit={handleLogin} />
+            <LoginAttemptList attempts={loginAttempts} />
+        </div>
+    );
 };
 
 export default App;
