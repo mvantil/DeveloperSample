@@ -14,19 +14,30 @@ namespace DeveloperSample.ClassRefactoring
 
     public class SwallowFactory
     {
-        public Swallow GetSwallow(SwallowType swallowType) => new Swallow(swallowType);
+        public ISwallow GetSwallow(SwallowType swallowType)
+        {
+            ISwallow iSwallow = null;
+            if (swallowType == SwallowType.African)
+            {
+                iSwallow = new AfricanSwallow(swallowType);
+            }
+            if (swallowType == SwallowType.European)
+            {
+                iSwallow = new EuropeanSwallow(swallowType);
+            }
+            return iSwallow;
+        }
     }
 
-    public class Swallow
+    public class AfricanSwallow : ISwallow
     {
         public SwallowType Type { get; }
         public SwallowLoad Load { get; private set; }
 
-        public Swallow(SwallowType swallowType)
+        public AfricanSwallow(SwallowType swallowType)
         {
             Type = swallowType;
         }
-
         public void ApplyLoad(SwallowLoad load)
         {
             Load = load;
@@ -42,6 +53,25 @@ namespace DeveloperSample.ClassRefactoring
             {
                 return 18;
             }
+            throw new InvalidOperationException();
+        }
+    }
+
+    public class EuropeanSwallow : ISwallow
+    {
+        public SwallowType Type { get; }
+        public SwallowLoad Load { get; private set; }
+        public EuropeanSwallow(SwallowType swallowType)
+        {
+            Type = swallowType;
+        }
+        public void ApplyLoad(SwallowLoad load)
+        {
+            Load = load;
+        }
+
+        public double GetAirspeedVelocity()
+        {
             if (Type == SwallowType.European && Load == SwallowLoad.None)
             {
                 return 20;
