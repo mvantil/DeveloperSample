@@ -12,39 +12,60 @@ namespace DeveloperSample.Syncing
         public List<string> InitializeList(IEnumerable<string> items)
         {
             var bag = new ConcurrentBag<string>();
-            Parallel.ForEach(items, async i =>
+            Parallel.ForEach(items, i =>
             {
-                var r = await Task.Run(() => i).ConfigureAwait(false);
-                bag.Add(r);
+                bag.Add(i);
             });
-            var list = bag.ToList();
-            return list;
+            return bag.ToList();
         }
 
         public Dictionary<int, string> InitializeDictionary(Func<int, string> getItem)
         {
             var itemsToInitialize = Enumerable.Range(0, 100).ToList();
 
-            var concurrentDictionary = new ConcurrentDictionary<int, string>();
-            var threads = Enumerable.Range(0, 3)
-                .Select(i => new Thread(() => {
-                    foreach (var item in itemsToInitialize)
-                    {
-                        concurrentDictionary.AddOrUpdate(item, getItem, (_, s) => s);
-                    }
-                }))
-                .ToList();
+            // Ensure per-key initialization happens ONCE using Lazy<T>
+            var concurrentDictionary = new ConcurrentDictionary<int, Lazy<string>>();
 
-            foreach (var thread in threads)
-            {
-                thread.Start();
-            }
-            foreach (var thread in threads)
-            {
-                thread.Join();
-            }
+            //var threads = Enumerable.Range(0, 3)
+            //    .Select(_ => new Thread(() =>
+            //    {
+            //        foreach (var key in itemsToInitialize)
+            //        {
+            //            var lazy = concurrentDictionary.GetOrAdd(
+            //                key,
+            //                k => new Lazy<string>(() => getItem(k), LazyThreadSafetyMode.ExecutionAndPublication)
+            //            );
+            //            // Force value creation
+            //            var _unused = lazy.Value;
+            //        }
+            //    }))
+            //    .ToList();            
 
-            return concurrentDictionary.ToDictionary(kv => kv.Key, kv => kv.Value);
+            //No manual Join or thread management.
+            //foreach (var thread in threads)
+            //{
+            //    thread.Start();
+            //}
+            //foreach (var thread in threads)
+            //{
+            //    thread.Join();
+            //}
+
+            //Uses Parallel.ForEach instead of manually creating Threads. Automatically scales with available cores.
+            // Parallelize over all items
+            Parallel.ForEach(itemsToInitialize, key =>
+            {
+                // GetOrAdd ensures each key has a Lazy<string> created exactly once
+                var lazy = concurrentDictionary.GetOrAdd(
+                    key,
+                    k => new Lazy<string>(() => getItem(k), LazyThreadSafetyMode.ExecutionAndPublication)
+                );
+
+                // Force value creation
+                var _ = lazy.Value;
+            });
+
+            return concurrentDictionary.ToDictionary(kv => kv.Key, kv => kv.Value.Value);
         }
     }
 }
