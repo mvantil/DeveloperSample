@@ -1,26 +1,55 @@
-import React from "react";
+import React, {useState} from "react";
 import './LoginForm.css';
+import { Button, TextField, Paper, Typography } from "@mui/material";
 
-const LoginForm = (props) => {
-	const handleSubmit = (event) =>{
-		event.preventDefault();
+const LoginForm = ({ onSubmit }) => {
+  const [login, setLogin] = useState("");
+  const [password, setPassword] = useState("");
 
-		props.onSubmit({
-			login: undefined,
-			password: undefined,
-		});
-	}
+  const handleSubmit = (event) => {
+    event.preventDefault();
 
-	return (
-		<form className="form">
-			<h1>Login</h1>
-			<label htmlFor="name">Name</label>
-			<input type="text" id="name" />
-			<label htmlFor="password">Password</label>
-			<input type="password" id="password" />
-			<button type="submit" onClick={handleSubmit}>Continue</button>
-		</form>
-	)
-}
+    onSubmit({ login, password });
+
+    setLogin("");
+    setPassword("");
+  };
+
+  return (
+     <Paper elevation={3} sx={{ p: 3, maxWidth: 400, m: "2em auto" }}>
+      <Typography variant="h5" align="center">Login</Typography>
+
+      <form onSubmit={handleSubmit}>
+        <TextField
+          label="Username"
+          fullWidth
+          margin="normal"
+          value={login}
+          onChange={e => setLogin(e.target.value)}
+          required
+        />
+
+        <TextField
+          label="Password"
+          type="password"
+          fullWidth
+          margin="normal"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          required
+        />
+
+        <Button
+          type="submit"
+          variant="contained"
+          fullWidth
+          sx={{ mt: 2 }}
+        >
+          Continue
+        </Button>
+      </form>
+    </Paper>
+  );
+};
 
 export default LoginForm;

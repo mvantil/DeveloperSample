@@ -6,12 +6,22 @@ import LoginAttemptList from './LoginAttemptList';
 const App = () => {
   const [loginAttempts, setLoginAttempts] = useState([]);
 
-  return (
+  const handleLoginSubmit = ({ login, password }) => {
+    setLoginAttempts(prev => [
+      {
+        login,
+        time: new Date().toLocaleString()
+      },
+      ...prev
+    ]);
+  };
+
+   return (
     <div className="App">
-      <LoginForm onSubmit={({ login, password }) => console.log({ login, password })} />
+      <LoginForm onSubmit={handleLoginSubmit} />
       <LoginAttemptList attempts={loginAttempts} />
     </div>
-  );
+  );  
 };
 
 export default App;

@@ -12,19 +12,65 @@ namespace DeveloperSample.ClassRefactoring
         None, Coconut
     }
 
+    public interface IAirspeedCalculator
+    {
+        double GetSpeed(SwallowLoad load);
+    }
+
+    public class AfricanSwallowAirspeedCalculator : IAirspeedCalculator
+    {
+        public double GetSpeed(SwallowLoad load)
+        {
+            return load switch
+            {
+                SwallowLoad.None => 22,
+                SwallowLoad.Coconut => 18,
+                _ => throw new InvalidOperationException()
+            };
+        }
+    }
+
+    public class EuropeanSwallowAirspeedCalculator : IAirspeedCalculator
+    {
+        public double GetSpeed(SwallowLoad load)
+        {
+            return load switch
+            {
+                SwallowLoad.None => 20,
+                SwallowLoad.Coconut => 16,
+                _ => throw new InvalidOperationException()
+            };
+        }
+    }
+
     public class SwallowFactory
     {
-        public Swallow GetSwallow(SwallowType swallowType) => new Swallow(swallowType);
+        public Swallow GetSwallow(SwallowType swallowType)
+        {
+            return swallowType switch
+            {
+                SwallowType.African =>
+                    new Swallow(swallowType, new AfricanSwallowAirspeedCalculator()),
+
+                SwallowType.European =>
+                    new Swallow(swallowType, new EuropeanSwallowAirspeedCalculator()),
+
+                _ => throw new InvalidOperationException()
+            };
+        }
     }
 
     public class Swallow
     {
-        public SwallowType Type { get; }
-        public SwallowLoad Load { get; private set; }
+        private readonly IAirspeedCalculator _airspeedCalculator;
 
-        public Swallow(SwallowType swallowType)
+        public SwallowType Type { get; }
+        public SwallowLoad Load { get; private set; } = SwallowLoad.None;
+
+        public Swallow(SwallowType type, IAirspeedCalculator airspeedCalculator)
         {
-            Type = swallowType;
+            Type = type;
+            _airspeedCalculator = airspeedCalculator;
         }
 
         public void ApplyLoad(SwallowLoad load)
@@ -34,23 +80,7 @@ namespace DeveloperSample.ClassRefactoring
 
         public double GetAirspeedVelocity()
         {
-            if (Type == SwallowType.African && Load == SwallowLoad.None)
-            {
-                return 22;
-            }
-            if (Type == SwallowType.African && Load == SwallowLoad.Coconut)
-            {
-                return 18;
-            }
-            if (Type == SwallowType.European && Load == SwallowLoad.None)
-            {
-                return 20;
-            }
-            if (Type == SwallowType.European && Load == SwallowLoad.Coconut)
-            {
-                return 16;
-            }
-            throw new InvalidOperationException();
+            return _airspeedCalculator.GetSpeed(Load);
         }
     }
 }
