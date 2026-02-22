@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace DeveloperSample.ClassRefactoring
 {
@@ -12,19 +13,70 @@ namespace DeveloperSample.ClassRefactoring
         None, Coconut
     }
 
-    public class SwallowFactory
+    public interface IVelocityStrategy
     {
-        public Swallow GetSwallow(SwallowType swallowType) => new Swallow(swallowType);
+        double GetVelocity(SwallowLoad load);
     }
 
-    public class Swallow
+    public class AfricanVelocityStrategy : IVelocityStrategy
     {
+        private static readonly Dictionary<SwallowLoad, double> VelocityMap = new()
+        {
+            { SwallowLoad.None, 22 },
+            { SwallowLoad.Coconut, 18 }
+        };
+
+        public double GetVelocity(SwallowLoad load)
+        {
+            if (VelocityMap.TryGetValue(load, out var velocity))
+                return velocity;
+
+            throw new InvalidOperationException("Unknown load combination");
+        }
+    }
+
+    public class EuropeanVelocityStrategy : IVelocityStrategy
+    {
+        private static readonly Dictionary<SwallowLoad, double> VelocityMap = new()
+        {
+            { SwallowLoad.None, 20 },
+            { SwallowLoad.Coconut, 16 }
+        };
+
+        public double GetVelocity(SwallowLoad load)
+        {
+            if (VelocityMap.TryGetValue(load, out var velocity))
+                return velocity;
+
+            throw new InvalidOperationException("Unknown load combination");
+        }
+    }
+
+    public interface ISwallow
+    {
+        SwallowType Type { get; }
+        SwallowLoad Load { get; }
+        void ApplyLoad(SwallowLoad load);
+        double GetAirspeedVelocity();
+    }
+
+    public class Swallow : ISwallow
+    {
+        private readonly IVelocityStrategy _strategy;
+
         public SwallowType Type { get; }
         public SwallowLoad Load { get; private set; }
 
-        public Swallow(SwallowType swallowType)
+        public Swallow(SwallowType type, SwallowLoad load = SwallowLoad.None)
         {
-            Type = swallowType;
+            Type = type;
+            Load = load;
+            _strategy = type switch
+            {
+                SwallowType.African => new AfricanVelocityStrategy(),
+                SwallowType.European => new EuropeanVelocityStrategy(),
+                _ => throw new InvalidOperationException("Unknown swallow type")
+            };
         }
 
         public void ApplyLoad(SwallowLoad load)
@@ -32,25 +84,14 @@ namespace DeveloperSample.ClassRefactoring
             Load = load;
         }
 
-        public double GetAirspeedVelocity()
+        public double GetAirspeedVelocity() => _strategy.GetVelocity(Load);
+    }
+
+    public class SwallowFactory
+    {
+        public ISwallow GetSwallow(SwallowType type, SwallowLoad load = SwallowLoad.None)
         {
-            if (Type == SwallowType.African && Load == SwallowLoad.None)
-            {
-                return 22;
-            }
-            if (Type == SwallowType.African && Load == SwallowLoad.Coconut)
-            {
-                return 18;
-            }
-            if (Type == SwallowType.European && Load == SwallowLoad.None)
-            {
-                return 20;
-            }
-            if (Type == SwallowType.European && Load == SwallowLoad.Coconut)
-            {
-                return 16;
-            }
-            throw new InvalidOperationException();
+            return new Swallow(type, load);
         }
     }
 }
