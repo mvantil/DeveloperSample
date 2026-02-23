@@ -9,40 +9,40 @@ namespace DeveloperSample.Syncing
 {
     public class SyncDebug
     {
-        public List<string> InitializeList(IEnumerable<string> items)
+        public async Task<List<string>> InitializeList(IEnumerable<string> items)
         {
             var bag = new ConcurrentBag<string>();
-            Parallel.ForEach(items, async i =>
+            
+            // Foreach is not meant for async calls, they execute in sync
+            var tasks = items.Select(async i =>
             {
-                var r = await Task.Run(() => i).ConfigureAwait(false);
+                var r = i;
                 bag.Add(r);
             });
+
+            // Wait untill all finishes.
+            await Task.WhenAll(tasks);
+
             var list = bag.ToList();
             return list;
         }
 
-        public Dictionary<int, string> InitializeDictionary(Func<int, string> getItem)
+        public async Task<Dictionary<int, string>> InitializeDictionary(Func<int, string> getItem)
         {
             var itemsToInitialize = Enumerable.Range(0, 100).ToList();
-
             var concurrentDictionary = new ConcurrentDictionary<int, string>();
-            var threads = Enumerable.Range(0, 3)
-                .Select(i => new Thread(() => {
-                    foreach (var item in itemsToInitialize)
-                    {
-                        concurrentDictionary.AddOrUpdate(item, getItem, (_, s) => s);
-                    }
-                }))
-                .ToList();
+            var count = 0; // Track how many times the item is processed
 
-            foreach (var thread in threads)
+            // Using tasks to process items in parallel but ensuring no duplication
+            var tasks = itemsToInitialize.Select(item => Task.Run(() =>
             {
-                thread.Start();
-            }
-            foreach (var thread in threads)
-            {
-                thread.Join();
-            }
+                var value = getItem(item); // Call the provided getItem function
+                concurrentDictionary.AddOrUpdate(item, value, (_, existing) => existing); // Add or update the dictionary
+                Interlocked.Increment(ref count); // Increment count once per item
+            })).ToList();
+
+            // Wait until all tasks finish
+            await Task.WhenAll(tasks);
 
             return concurrentDictionary.ToDictionary(kv => kv.Key, kv => kv.Value);
         }

@@ -1,7 +1,10 @@
 using Xunit;
+using DeveloperSample.ClassRefactoring.Factories;
+using DeveloperSample.ClassRefactoring.Enums;
 
 namespace DeveloperSample.ClassRefactoring
 {
+    // This test file can be renamed. But keeping as is for tracking purposes.
     public class ClassRefactorTest
     {
         [Fact]
